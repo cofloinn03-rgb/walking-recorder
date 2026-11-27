@@ -208,7 +208,8 @@ $('analysis-form').addEventListener('submit', async event => {
   try {
     const summary = await runAnalysis(sessionId);
     if (user?.uid !== uid) return;
-    dashboard?.loadId(sessionId);
+    await dashboard?.loadId(sessionId, true);
+    if (user?.uid !== uid) return;
     display.textContent = `Saved ${summary.readingCount} readings across ${summary.durationSeconds.toFixed(1)} seconds and ${summary.windowCount} populated windows. Mean acceleration magnitude: ${summary.meanMagnitude.toFixed(3)} m/s². Firebase path: ${summary.path}`;
   } catch (error) {
     if (user?.uid === uid) {

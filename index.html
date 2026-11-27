@@ -79,6 +79,9 @@
     <div id="dashboard-results" hidden>
       <p id="walk-time" class="small"></p><p id="walk-summary-id" class="small"></p>
       <dl class="walk-metrics"><div><dt>Session duration</dt><dd id="walk-duration">—</dd></div><div><dt>Readings</dt><dd id="walk-readings">—</dd></div><div><dt>Mean magnitude</dt><dd id="walk-mean">—</dd></div></dl>
+      <h3>Weather at the start of this walk</h3>
+      <p id="walk-weather" role="status"></p>
+      <p class="small">Weather data: <a href="https://open-meteo.com/">Open-Meteo</a> · CC BY 4.0. The cloud selects the latest stored Dublin estimate at or before the walk start, at most 30 minutes old.</p>
       <svg id="movement-chart" role="img" aria-label="Movement intensity over time"></svg>
       <p class="small">Points show mean acceleration magnitude for populated five-second windows. Gaps are not filled. Acceleration magnitude does not measure speed, distance or walking efficiency.</p>
       <details><summary>View chart data</summary><div class="table-scroll"><table><thead><tr><th scope="col">Window start (s)</th><th scope="col">Readings</th><th scope="col">Mean (m/s²)</th></tr></thead><tbody id="window-rows"></tbody></table></div></details>

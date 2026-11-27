@@ -25,13 +25,21 @@
         }
         return groups;
     }
-    window.WalkDashboardModel = {prepare, segments};
+    function weatherDescription(weather) {
+        if (!weather) return 'Weather was not matched by this older analysis. Select Analyse in Firebase again after deploying the updated function.';
+        if (weather.status !== 'matched') return 'No matching weather data. No valid Dublin estimate from the preceding 30 minutes is stored for this user. Start the weather collector before a new walk, then analyse that completed session.';
+        if (![weather.temperatureC,weather.precipitationMm,weather.windSpeedKmh,weather.ageAtWalkStartSeconds].every(Number.isFinite) ||
+            weather.ageAtWalkStartSeconds < 0 || weather.ageAtWalkStartSeconds > 1800 || !Number.isFinite(Date.parse(weather.sourceTimeUtc))) return 'Weather match could not be displayed: analyse this walk again.';
+        return `Dublin city centre: ${weather.temperatureC} °C · ${weather.precipitationMm} mm precipitation · ${weather.windSpeedKmh} km/h wind. Estimate valid at ${weather.sourceTimeUtc}; fetched at ${weather.collectedAtUtc}. It represents conditions ${(weather.ageAtWalkStartSeconds/60).toFixed(1)} minutes before this walk started. This is modelled weather context for the session start, not proof of conditions along the whole route.`;
+    }
+    window.WalkDashboardModel = {prepare, segments, weatherDescription};
     window.mountWalkDashboard = ({listen, readOne, chooseAnalysis}) => {
         const $ = id => document.getElementById(id);
         const select = $('dashboard-select'), status = $('dashboard-status');
         let stopListening = () => {}, generation = 0, uid = null, summaries = {}, selected = '', wanted = '';
         const text = (id,value) => { $(id).textContent = value; };
         function clear() {
+            text('walk-weather','');
             $('dashboard-results').hidden = true;
             $('movement-chart').replaceChildren(); $('window-rows').replaceChildren();
             for (const id of ['walk-duration','walk-readings','walk-mean','walk-time','walk-summary-id']) text(id,'—');
@@ -54,6 +62,7 @@
                 text('walk-mean',s.meanMagnitude.toFixed(3)+' m/s²');
                 text('walk-time',Number.isFinite(Date.parse(s.startedAt)) ? new Date(s.startedAt).toISOString() : 'Start time unavailable');
                 text('walk-summary-id',id);
+                text('walk-weather',weatherDescription(s.weather));
                 $('dashboard-results').hidden=false;
                 const svg=$('movement-chart'); svg.setAttribute('viewBox','0 0 680 300');
                 svgElement('title',{},'Mean acceleration magnitude for each populated five-second window');
@@ -94,10 +103,10 @@
             if(next) {selected=next;wanted='';select.value=next;render(next,summaries[next]);}
             else { selected='';clear();status.textContent='No saved analyses yet. Enter a fully uploaded walking session ID in the analysis form above, then select Analyse in Firebase.'; }
         }
-        async function loadId(id) {
+        async function loadId(id, force = false) {
             if (!uid) return;
             const version=generation; wanted=id;
-            if(summaries[id]) {selected=id;wanted='';select.value=id;render(id,summaries[id]);return;}
+            if(summaries[id] && !force) {selected=id;wanted='';select.value=id;render(id,summaries[id]);return;}
             status.textContent='Loading saved analysis…';clear();
             try {
                 const value=await readOne(uid,id);

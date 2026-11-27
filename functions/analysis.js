@@ -38,4 +38,34 @@ function summarize(session) {
         windowSeconds: 5, meanMagnitude, windows: [...windows.values()].sort((a,b) => a.offsetSeconds-b.offsetSeconds)};
 }
 
-module.exports = {summarize};
+const WEATHER_MAX_AGE_SECONDS = 30 * 60;
+
+function matchWeather(startedAt, records) {
+    const start = Date.parse(startedAt);
+    const policy = {method: 'latest-valid-at-or-before-session-start', maxAgeSeconds: WEATHER_MAX_AGE_SECONDS,
+        requestedLocationId: 'dublin-city-centre'};
+    let best = null;
+    for (const [key, record] of Object.entries(records || {})) {
+        if (!record || record.provider !== 'Open-Meteo' || record.locationId !== 'dublin-city-centre' ||
+            record.dataType !== 'current weather model estimate' ||
+            ![record.temperatureC, record.precipitationMm, record.windSpeedKmh].every(Number.isFinite) ||
+            record.precipitationMm < 0 || record.windSpeedKmh < 0 ||
+            record.requestedLatitude !== 53.3498 || record.requestedLongitude !== -6.2603) continue;
+        const source = Date.parse(record.sourceTimeUtc);
+        const collected = Date.parse(record.collectedAtUtc);
+        const age = (start - source) / 1000;
+        if (!Number.isFinite(start) || !Number.isFinite(source) || !Number.isFinite(collected) || !/^\d+$/.test(key) ||
+            Number(key) * 1000 !== source || age < 0 || age > WEATHER_MAX_AGE_SECONDS) continue;
+        if (!best || source > best.source) best = {key, record, source, age};
+    }
+    if (!best) return {status: 'not-found', ...policy,
+        reason: 'No valid Dublin weather estimate from the preceding 30 minutes is stored for this user.'};
+    const r = best.record;
+    return {status: 'matched', ...policy, sourceRecordId: best.key, provider: r.provider,
+        sourceTimeUtc: r.sourceTimeUtc, collectedAtUtc: r.collectedAtUtc, ageAtWalkStartSeconds: best.age,
+        temperatureC: r.temperatureC, precipitationMm: r.precipitationMm, windSpeedKmh: r.windSpeedKmh,
+        dataType: r.dataType, licence: 'CC BY 4.0',
+        requestedLatitude: r.requestedLatitude, requestedLongitude: r.requestedLongitude};
+}
+
+module.exports = {summarize, matchWeather, WEATHER_MAX_AGE_SECONDS};

@@ -3,12 +3,14 @@ const form = $('login-form');
 const status = $('cloud-status');
 const result = $('cloud-result');
 let auth, db, api, user = null, busy = false, ready = false;
+let runAnalysis, analysing = false;
 let uploader = null;
 let refreshWeather = () => {};
 let linkOnline = false;
 const locked = () => !!uploader && !uploader.idle();
 
 function controls() {
+  $('analyse-walk').disabled = !ready || !user || analysing || !runAnalysis;
   $('sign-in').disabled = !ready || busy;
   $('test-upload').disabled = !ready || busy || !user || locked();
   $('sign-out').disabled = !ready || busy || !user || locked();
@@ -48,6 +50,11 @@ async function load() {
     });
     auth = api.getAuth(app);
     db = api.getDatabase(app);
+    runAnalysis = async sessionId => {
+      const sdk = await import('https://www.gstatic.com/firebasejs/13.1.0/firebase-functions.js');
+      const call = sdk.httpsCallable(sdk.getFunctions(app, 'europe-west1'), 'analyseWalk');
+      return (await call({sessionId})).data;
+    };
     uploader = new window.WalkUploader({
       write: (path, value) => api.set(api.ref(db, path), value),
       stamp: () => api.serverTimestamp(),
@@ -74,6 +81,7 @@ async function load() {
     api.onAuthStateChanged(auth, account => {
       if (uploader && !uploader.idle() && (!account || account.uid !== user?.uid)) window.dispatchEvent(new Event('cloud-auth-lost'));
       user = account;
+      $('analysis-result').textContent = '';
       refreshWeather();
       ready = true;
       if (!busy) status.textContent = user ? 'Signed in. Ready to test cloud storage.' : 'Sign in using the Firebase user you created.';
@@ -123,7 +131,7 @@ $('test-upload').addEventListener('click', async () => {
   result.textContent = `Database path: ${target.toString()}`;
   // This timer reports a delay only: it must not falsely cancel an in-flight write.
   const slow = setTimeout(() => {
-    status.textContent = 'Still waiting for confirmation. A write may be pending. Keep this page open and restore your connection, no cloud success has been confirmed.';
+    status.textContent = 'Still waiting for confirmation. A write may be pending. Keep this page open and restore your connection; no cloud success has been confirmed.';
   }, 15000);
   try {
     await api.set(target, {
@@ -141,7 +149,7 @@ $('test-upload').addEventListener('click', async () => {
     status.textContent = 'Success: Firebase acknowledged the write and the stored record was read back correctly.';
     result.textContent = `Verified at ${new Date(saved.serverTime).toISOString()}. Find it in Realtime Database → Data → users → ${account.uid} → connectionTests → ${checkId}. Walking readings have not been uploaded.`;
   } catch (error) {
-    status.textContent = explain(error) + ' The check was not verified, inspect the displayed database path before retrying.';
+    status.textContent = explain(error) + ' The check was not verified; inspect the displayed database path before retrying.';
   } finally { clearTimeout(slow); busy = false; controls(); }
 });
 
@@ -156,7 +164,7 @@ function updateUpload() {
   if (s.id) {
     if (!user || user.uid !== s.uid) message = 'Sign back in as the session owner to finish uploads. Download your CSV.';
     else if (s.failed) message = `Upload failed (${s.error}). Pending readings retained. Check permissions/connection, then Retry.`;
-    else if (!linkOnline && !uploader.idle()) message = 'Disconnected: readings remain pending. Keep this page open, upload resumes on reconnect.';
+    else if (!linkOnline && !uploader.idle()) message = 'Disconnected: readings remain pending. Keep this page open; upload resumes on reconnect.';
     else if (s.recording) message = 'Recording; uploading approximately once per second. Counts increase only after server acknowledgement.';
     else if (uploader.idle()) message = 'Session fully uploaded. Download your CSV before leaving.';
     else message = 'Finishing uploads. Keep this page open until Session fully uploaded appears.';
@@ -179,6 +187,24 @@ $('retry-upload').addEventListener('click', () => {
 });
 window.addEventListener('beforeunload', event => {
   if (locked()) { event.preventDefault(); event.returnValue = ''; }
+});
+$('analysis-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!ready || !user || analysing || !runAnalysis) return;
+  const uid = user.uid;
+  const display = $('analysis-result');
+  analysing = true; controls();
+  display.textContent = 'Waiting for Firebase to analyse this walk…';
+  try {
+    const summary = await runAnalysis($('analysis-session').value.trim());
+    if (user?.uid !== uid) return;
+    display.textContent = `Saved ${summary.readingCount} readings across ${summary.durationSeconds.toFixed(1)} seconds and ${summary.windowCount} populated windows. Mean acceleration magnitude: ${summary.meanMagnitude.toFixed(3)} m/s². Firebase path: ${summary.path}`;
+  } catch (error) {
+    if (user?.uid === uid) {
+      display.textContent = ['functions/not-found','functions/invalid-argument','functions/failed-precondition','functions/unauthenticated'].includes(error.code)
+          ? error.message : 'Cloud analysis could not complete. Check that analyseWalk is deployed in europe-west1 and review the function logs.';
+    }
+  } finally { analysing = false; controls(); }
 });
 controls();
 load();

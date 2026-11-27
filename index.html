@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#123d35">
   <title>Urban Walking · Motion Recorder</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="uploader.js" defer></script>
-  <script src="recorder.js" defer></script>
-  <script src="weather.js" defer></script>
+  <link rel="stylesheet" href="web/styles.css">
+  <script src="web/uploader.js" defer></script>
+  <script src="web/recorder.js" defer></script>
+  <script src="web/weather.js" defer></script>
   <script src="cloud.js" type="module"></script>
 </head>
 <body>
@@ -55,6 +55,16 @@
     <p>New records saved this run: <strong id="weather-count">0</strong></p>
     <p id="weather-latest" class="small"></p>
     <p class="small">Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Model estimates.</p>
+  </section>
+  <section class="card" aria-labelledby="analysis-heading" style="margin-top:22px">
+    <h2 id="analysis-heading">Analyse a completed walk</h2>
+    <p>Sign in and enter a session ID from a fully uploaded walk.</p>
+    <form id="analysis-form">
+      <label for="analysis-session">Walking session ID</label>
+      <input id="analysis-session" maxlength="20" required>
+      <button id="analyse-walk" disabled>Analyse in Firebase</button>
+    </form>
+    <p id="analysis-result" role="status" style="overflow-wrap:anywhere"></p>
   </section>
   <aside><h2>Keep this page open and the screen awake.</h2><p>Switching apps, changing tabs or locking the screen stops this recording when detected. Download your data before leaving or starting a new session.</p><p>Only complete, readings excluding gravity are saved.</p></aside>
 </main>

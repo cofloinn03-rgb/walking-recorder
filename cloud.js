@@ -6,6 +6,7 @@ let auth, db, api, user = null, busy = false, ready = false;
 let runAnalysis, analysing = false;
 let uploader = null;
 let refreshWeather = () => {};
+let dashboard = null;
 let linkOnline = false;
 const locked = () => !!uploader && !uploader.idle();
 
@@ -55,6 +56,13 @@ async function load() {
       const call = sdk.httpsCallable(sdk.getFunctions(app, 'europe-west1'), 'analyseWalk');
       return (await call({sessionId})).data;
     };
+    dashboard = window.mountWalkDashboard({
+      listen: (uid, success, failure) => api.onValue(
+          api.query(api.ref(db, `walkAnalyses/${uid}`), api.orderByKey(), api.limitToLast(50)),
+          snapshot => success(snapshot.val()), failure),
+      readOne: async (uid, id) => (await api.get(api.ref(db, `walkAnalyses/${uid}/${id}`))).val(),
+      chooseAnalysis: id => { $('analysis-session').value = id; }
+    });
     uploader = new window.WalkUploader({
       write: (path, value) => api.set(api.ref(db, path), value),
       stamp: () => api.serverTimestamp(),
@@ -81,6 +89,7 @@ async function load() {
     api.onAuthStateChanged(auth, account => {
       if (uploader && !uploader.idle() && (!account || account.uid !== user?.uid)) window.dispatchEvent(new Event('cloud-auth-lost'));
       user = account;
+      dashboard?.connect(account);
       $('analysis-result').textContent = '';
       refreshWeather();
       ready = true;
@@ -192,12 +201,14 @@ $('analysis-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (!ready || !user || analysing || !runAnalysis) return;
   const uid = user.uid;
+  const sessionId = $('analysis-session').value.trim();
   const display = $('analysis-result');
   analysing = true; controls();
   display.textContent = 'Waiting for Firebase to analyse this walk…';
   try {
-    const summary = await runAnalysis($('analysis-session').value.trim());
+    const summary = await runAnalysis(sessionId);
     if (user?.uid !== uid) return;
+    dashboard?.loadId(sessionId);
     display.textContent = `Saved ${summary.readingCount} readings across ${summary.durationSeconds.toFixed(1)} seconds and ${summary.windowCount} populated windows. Mean acceleration magnitude: ${summary.meanMagnitude.toFixed(3)} m/s². Firebase path: ${summary.path}`;
   } catch (error) {
     if (user?.uid === uid) {

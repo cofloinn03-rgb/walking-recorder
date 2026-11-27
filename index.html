@@ -9,11 +9,12 @@
   <script src="uploader.js" defer></script>
   <script src="recorder.js" defer></script>
   <script src="weather.js" defer></script>
+  <script src="dashboard.js" defer></script>
   <script src="cloud.js" type="module"></script>
 </head>
 <body>
 <main>
-  <header><p class="eyebrow">URBAN WALKING EFFICIENCY TRACKER</p><h1>A walk, measured.</h1><p>Assignment 3 · Live cloud recorder</p></header>
+  <header><p class="eyebrow">URBAN WALKING EFFICIENCY TRACKER</p><h1>A walk, measured.</h1><p>Assignment 4 · Walking analysis</p></header>
   <section class="card cloud-card" aria-labelledby="cloud-heading">
     <h2 id="cloud-heading">Firebase connection</h2>
     <p class="small">Sign in before recording. Genuine walking readings uploaded in small batches while this page stays open.</p>
@@ -65,6 +66,23 @@
       <button id="analyse-walk" disabled>Analyse in Firebase</button>
     </form>
     <p id="analysis-result" role="status" style="overflow-wrap:anywhere"></p>
+  </section>
+  <section class="card dashboard-card" aria-labelledby="dashboard-heading">
+    <h2 id="dashboard-heading">Your walking results</h2>
+    <p>Explore five-second movement averages calculated in Firebase.</p>
+    <label for="dashboard-select">Analysed walks (latest 50 session IDs)</label>
+    <select id="dashboard-select" disabled><option value="">Choose an analysed walk</option></select>
+    <p id="dashboard-status" role="status" aria-live="polite">Sign in to view your saved walking analyses.</p>
+    <details><summary>Find another session by ID</summary>
+      <form id="dashboard-form"><label for="dashboard-session">Full session ID</label><input id="dashboard-session" maxlength="20" required><button id="dashboard-load" disabled>Load saved result</button></form>
+    </details>
+    <div id="dashboard-results" hidden>
+      <p id="walk-time" class="small"></p><p id="walk-summary-id" class="small"></p>
+      <dl class="walk-metrics"><div><dt>Session duration</dt><dd id="walk-duration">—</dd></div><div><dt>Readings</dt><dd id="walk-readings">—</dd></div><div><dt>Mean magnitude</dt><dd id="walk-mean">—</dd></div></dl>
+      <svg id="movement-chart" role="img" aria-label="Movement intensity over time"></svg>
+      <p class="small">Points show mean acceleration magnitude for populated five-second windows. Gaps are not filled. Acceleration magnitude does not measure speed, distance or walking efficiency.</p>
+      <details><summary>View chart data</summary><div class="table-scroll"><table><thead><tr><th scope="col">Window start (s)</th><th scope="col">Readings</th><th scope="col">Mean (m/s²)</th></tr></thead><tbody id="window-rows"></tbody></table></div></details>
+    </div>
   </section>
   <aside><h2>Keep this page open and the screen awake.</h2><p>Switching apps, changing tabs or locking the screen stops this recording when detected. Download your data before leaving or starting a new session.</p><p>Only complete, readings excluding gravity are saved.</p></aside>
 </main>

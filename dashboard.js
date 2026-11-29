@@ -34,6 +34,7 @@
     }
     window.WalkDashboardModel = {prepare, segments, weatherDescription};
     window.mountWalkDashboard = ({listen, readOne, chooseAnalysis}) => {
+        const comparison = window.mountWalkComparison?.();
         const $ = id => document.getElementById(id);
         const select = $('dashboard-select'), status = $('dashboard-status');
         let stopListening = () => {}, generation = 0, uid = null, summaries = {}, selected = '', wanted = '';
@@ -94,6 +95,7 @@
             } catch(error) { clear();status.textContent=error.message; }
         }
         function refreshList() {
+            comparison?.update(summaries, Boolean(uid));
             select.replaceChildren();
             option('','Choose an analysed walk');
             const entries=Object.entries(summaries).sort((a,b)=>(Date.parse(b[1]?.startedAt)||0)-(Date.parse(a[1]?.startedAt)||0));
@@ -124,11 +126,13 @@
         function connect(account) {
             generation++;const version=generation;stopListening();stopListening=()=>{};
             uid=account?.uid||null;summaries={};selected='';wanted='';clear();select.replaceChildren();option('','Choose an analysed walk');select.disabled=true;
+            comparison?.update({}, Boolean(uid));
             $('dashboard-session').value='';$('dashboard-load').disabled=!uid;
             if(!uid){status.textContent='Sign in to view your saved walking analyses.';return;}
             status.textContent='Loading your saved analyses…';
             stopListening=listen(uid,records=>{if(version!==generation)return;summaries=records||{};refreshList();},()=>{
                 if(version!==generation)return;clear();select.disabled=true;
+                comparison?.update({}, Boolean(uid));
                 status.textContent='Could not read analyses. Check your connection and publish the user-specific walkAnalyses read rule.';
             });
         }

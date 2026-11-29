@@ -6,10 +6,12 @@
   <meta name="theme-color" content="#123d35">
   <title>Urban Walking · Motion Recorder</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="comparison.css">
   <script src="uploader.js" defer></script>
   <script src="recorder.js" defer></script>
   <script src="weather.js" defer></script>
   <script src="dashboard.js" defer></script>
+  <script src="comparison.js" defer></script>
   <script src="cloud.js" type="module"></script>
 </head>
 <body>
@@ -85,6 +87,20 @@
       <svg id="movement-chart" role="img" aria-label="Movement intensity over time"></svg>
       <p class="small">Points show mean acceleration magnitude for populated five-second windows. Gaps are not filled. Acceleration magnitude does not measure speed, distance or walking efficiency.</p>
       <details><summary>View chart data</summary><div class="table-scroll"><table><thead><tr><th scope="col">Window start (s)</th><th scope="col">Readings</th><th scope="col">Mean (m/s²)</th></tr></thead><tbody id="window-rows"></tbody></table></div></details>
+    </div>
+  </section>
+  <section class="card compare-card" aria-labelledby="compare-heading">
+    <h2 id="compare-heading">Compare two walks</h2>
+    <p>Explore differences between your saved walking sessions and their weather context.</p>
+    <div class="compare-controls">
+      <div><label for="compare-a">Walk A</label><select id="compare-a" disabled></select></div>
+      <div><label for="compare-b">Walk B</label><select id="compare-b" disabled></select></div>
+    </div>
+    <p id="compare-status" role="status" aria-live="polite">Sign in to compare your walks.</p>
+    <div id="compare-results" hidden>
+      <div class="table-scroll"><table><caption>Comparison of saved cloud analyses</caption><thead><tr><th scope="col">Measure</th><th scope="col">Walk A</th><th scope="col">Walk B</th></tr></thead><tbody id="compare-rows"></tbody></table></div>
+      <p id="compare-difference"></p>
+      <p class="small">These are descriptive comparisons. Phone placement, route, duration and sampling can differ. A lower acceleration magnitude does not establish better walking efficiency. Weather is modelled Dublin city-centre context at session start; this comparison does not demonstrate that weather caused a movement difference.</p>
     </div>
   </section>
   <aside><h2>Keep this page open and the screen awake.</h2><p>Switching apps, changing tabs or locking the screen stops this recording when detected. Download your data before leaving or starting a new session.</p><p>Only complete, readings excluding gravity are saved.</p></aside>
